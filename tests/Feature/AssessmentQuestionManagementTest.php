@@ -266,10 +266,10 @@ class AssessmentQuestionManagementTest extends TestCase
         // Delete option
         $responseDestroy = $this->actingAs($this->officer)->delete(route('petugas.bank-soal.options.destroy', $option));
         $responseDestroy->assertRedirect();
-        $this->assertDatabaseMissing('question_options', ['id' => $option->id]);
+        $this->assertSoftDeleted('question_options', ['id' => $option->id]);
     }
 
-    public function test_deleting_question_with_assessment_answers_is_prevented(): void
+    public function test_deleting_question_with_assessment_answers_soft_deletes_question_and_preserves_answers(): void
     {
         $owner = User::factory()->create(['role' => User::ROLE_BUSINESS_OWNER]);
         $businessType = BusinessType::create(['name' => 'Kuliner', 'slug' => 'kuliner']);
@@ -281,6 +281,7 @@ class AssessmentQuestionManagementTest extends TestCase
 
         $question = AssessmentQuestion::factory()->create([
             'obstacle_category_id' => $this->category->id,
+            'type' => 'single_choice',
         ]);
         $option = QuestionOption::factory()->create([
             'assessment_question_id' => $question->id,
@@ -305,11 +306,16 @@ class AssessmentQuestionManagementTest extends TestCase
         $response = $this->actingAs($this->officer)->delete(route('petugas.bank-soal.destroy', $question));
 
         $response->assertRedirect(route('petugas.bank-soal.index'));
-        $response->assertSessionHas('error');
-        $this->assertDatabaseHas('assessment_questions', ['id' => $question->id]);
+        $response->assertSessionHas('success');
+        $this->assertSoftDeleted('assessment_questions', ['id' => $question->id]);
+        $this->assertSoftDeleted('question_options', ['id' => $option->id]);
+        $this->assertDatabaseHas('assessment_answers', [
+            'assessment_id' => $assessment->id,
+            'assessment_question_id' => $question->id,
+        ]);
     }
 
-    public function test_deleting_option_with_assessment_answers_is_prevented(): void
+    public function test_deleting_option_with_assessment_answers_soft_deletes_option_and_preserves_answers(): void
     {
         $owner = User::factory()->create(['role' => User::ROLE_BUSINESS_OWNER]);
         $businessType = BusinessType::create(['name' => 'Kerajinan', 'slug' => 'kerajinan']);
@@ -321,6 +327,7 @@ class AssessmentQuestionManagementTest extends TestCase
 
         $question = AssessmentQuestion::factory()->create([
             'obstacle_category_id' => $this->category->id,
+            'type' => 'single_choice',
         ]);
         $option = QuestionOption::factory()->create([
             'assessment_question_id' => $question->id,
@@ -345,14 +352,19 @@ class AssessmentQuestionManagementTest extends TestCase
         $response = $this->actingAs($this->officer)->delete(route('petugas.bank-soal.options.destroy', $option));
 
         $response->assertRedirect();
-        $response->assertSessionHas('error');
-        $this->assertDatabaseHas('question_options', ['id' => $option->id]);
+        $response->assertSessionHas('success');
+        $this->assertSoftDeleted('question_options', ['id' => $option->id]);
+        $this->assertDatabaseHas('assessment_answers', [
+            'assessment_id' => $assessment->id,
+            'question_option_id' => $option->id,
+        ]);
     }
 
     public function test_officer_can_safely_delete_unused_question_and_its_options(): void
     {
         $question = AssessmentQuestion::factory()->create([
             'obstacle_category_id' => $this->category->id,
+            'type' => 'single_choice',
         ]);
         $option = QuestionOption::factory()->create([
             'assessment_question_id' => $question->id,
@@ -362,8 +374,29 @@ class AssessmentQuestionManagementTest extends TestCase
 
         $response->assertRedirect(route('petugas.bank-soal.index'));
         $response->assertSessionHas('success');
-        $this->assertDatabaseMissing('assessment_questions', ['id' => $question->id]);
-        $this->assertDatabaseMissing('question_options', ['id' => $option->id]);
+        $this->assertSoftDeleted('assessment_questions', ['id' => $question->id]);
+        $this->assertSoftDeleted('question_options', ['id' => $option->id]);
+    }
+
+    public function test_likert_minimum_two_options_rule_excludes_soft_deleted_options(): void
+    {
+        $question = AssessmentQuestion::factory()->create([
+            'obstacle_category_id' => $this->category->id,
+            'type' => 'likert',
+        ]);
+        $opt1 = QuestionOption::factory()->create(['assessment_question_id' => $question->id]);
+        $opt2 = QuestionOption::factory()->create(['assessment_question_id' => $question->id]);
+        $opt3 = QuestionOption::factory()->create(['assessment_question_id' => $question->id]);
+        $opt3->delete();
+
+        $response = $this->actingAs($this->officer)->delete(route('petugas.bank-soal.options.destroy', $opt2));
+
+        $response->assertRedirect();
+        $response->assertSessionHas('error', 'Pertanyaan tipe Likert membutuhkan minimal 2 opsi jawaban.');
+        $this->assertDatabaseHas('question_options', [
+            'id' => $opt2->id,
+            'deleted_at' => null,
+        ]);
     }
 
     public function test_assessment_question_seeder_populates_twenty_likert_questions(): void

@@ -111,7 +111,7 @@ class SummaryReportService
                         ->orWhere(fn ($sub) => $sub->whereNull('completed_at')->where('created_at', '<=', $endDate));
                 }),
             )
-            ->with(['primaryObstacleCategory', 'categoryScores'])
+            ->with(['primaryObstacleCategory' => fn ($q) => $q->withTrashed(), 'categoryScores'])
             ->get();
 
         $filteredAssessments = $selectedCategoryId === null
@@ -226,7 +226,11 @@ class SummaryReportService
             ->get();
 
         $followUps = FollowUp::query()
-            ->with(['business.owner', 'assistanceProgram', 'programRecommendation.assistanceProgram'])
+            ->with([
+                'business.owner',
+                'assistanceProgram' => fn ($q) => $q->withTrashed(),
+                'programRecommendation.assistanceProgram' => fn ($q) => $q->withTrashed(),
+            ])
             ->when(
                 $startDate !== null,
                 fn ($query) => $query->whereDate('planned_on', '>=', $startDate->toDateString()),
@@ -250,7 +254,7 @@ class SummaryReportService
             ->get();
 
         $coachingSessions = CoachingSession::query()
-            ->with(['business.owner', 'assistanceProgram'])
+            ->with(['business.owner', 'assistanceProgram' => fn ($q) => $q->withTrashed()])
             ->when(
                 $startDate !== null,
                 fn ($query) => $query->whereDate('held_on', '>=', $startDate->toDateString()),

@@ -28,7 +28,7 @@ class ObstacleCategoryController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'slug' => ['required', 'string', 'max:255', Rule::unique('obstacle_categories', 'slug')],
+            'slug' => ['required', 'string', 'max:255', Rule::unique('obstacle_categories', 'slug')->whereNull('deleted_at')],
             'description' => ['nullable', 'string'],
             'moderate_threshold' => ['required', 'numeric', 'min:0', 'max:100'],
             'high_threshold' => ['required', 'numeric', 'min:0', 'max:100', 'gt:moderate_threshold'],
@@ -52,7 +52,7 @@ class ObstacleCategoryController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'slug' => ['required', 'string', 'max:255', Rule::unique('obstacle_categories', 'slug')->ignore($obstacleCategory->id)],
+            'slug' => ['required', 'string', 'max:255', Rule::unique('obstacle_categories', 'slug')->ignore($obstacleCategory->id)->whereNull('deleted_at')],
             'description' => ['nullable', 'string'],
             'moderate_threshold' => ['required', 'numeric', 'min:0', 'max:100'],
             'high_threshold' => ['required', 'numeric', 'min:0', 'max:100', 'gt:moderate_threshold'],
@@ -87,15 +87,6 @@ class ObstacleCategoryController extends Controller
 
     public function destroy(ObstacleCategory $obstacleCategory): RedirectResponse
     {
-        $hasQuestions = $obstacleCategory->questions()->exists();
-        $hasPrograms = $obstacleCategory->assistancePrograms()->exists();
-
-        if ($hasQuestions || $hasPrograms) {
-            return redirect()
-                ->route('petugas.kategori-kendala.index')
-                ->with('error', 'Kategori tidak dapat dihapus karena sudah terhubung dengan data pertanyaan atau program bantuan. Silakan nonaktifkan status kategori.');
-        }
-
         $obstacleCategory->delete();
 
         return redirect()

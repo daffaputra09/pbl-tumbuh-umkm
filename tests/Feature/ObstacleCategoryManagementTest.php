@@ -59,18 +59,20 @@ class ObstacleCategoryManagementTest extends TestCase
         $this->assertFalse($category->refresh()->is_active);
     }
 
-    public function test_category_linked_to_a_question_cannot_be_deleted(): void
+    public function test_category_linked_to_a_question_can_be_soft_deleted(): void
     {
         $officer = User::factory()->create(['role' => User::ROLE_OFFICER]);
         $category = ObstacleCategory::factory()->create();
-        AssessmentQuestion::factory()->create(['obstacle_category_id' => $category->id]);
+        $question = AssessmentQuestion::factory()->create(['obstacle_category_id' => $category->id]);
 
         $this->actingAs($officer)
             ->delete(route('petugas.kategori-kendala.destroy', $category))
             ->assertRedirect(route('petugas.kategori-kendala.index'))
-            ->assertSessionHas('error');
+            ->assertSessionHas('success', 'Kategori kendala berhasil dihapus.');
 
-        $this->assertModelExists($category);
+        $this->assertSoftDeleted($category);
+        $this->assertDatabaseHas('assessment_questions', ['id' => $question->id]);
+        $this->assertNull(ObstacleCategory::find($category->id));
     }
 
     public function test_unused_category_can_be_deleted(): void
@@ -83,7 +85,29 @@ class ObstacleCategoryManagementTest extends TestCase
             ->assertRedirect(route('petugas.kategori-kendala.index'))
             ->assertSessionHas('success', 'Kategori kendala berhasil dihapus.');
 
-        $this->assertModelMissing($category);
+        $this->assertSoftDeleted($category);
+    }
+
+    public function test_soft_deleted_category_slug_can_be_reused(): void
+    {
+        $officer = User::factory()->create(['role' => User::ROLE_OFFICER]);
+        $category = ObstacleCategory::factory()->create(['name' => 'Pemasaran', 'slug' => 'pemasaran']);
+        $category->delete();
+
+        $this->actingAs($officer)
+            ->post(route('petugas.kategori-kendala.store'), [
+                'name' => 'Pemasaran',
+                'slug' => 'pemasaran',
+                'description' => 'Kategori baru dengan slug sama',
+                'moderate_threshold' => 40,
+                'high_threshold' => 70,
+                'sort_order' => 1,
+                'is_active' => true,
+            ])
+            ->assertRedirect(route('petugas.kategori-kendala.index'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseCount('obstacle_categories', 2);
     }
 
     public function test_business_owner_cannot_add_an_obstacle_category(): void

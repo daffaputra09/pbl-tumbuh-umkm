@@ -372,13 +372,29 @@ class AssistanceProgramManagementTest extends TestCase
         $response->assertRedirect(route('petugas.program-bantuan.index'));
         $response->assertSessionHas('success');
 
-        $this->assertDatabaseMissing('assistance_programs', [
+        $this->assertSoftDeleted('assistance_programs', [
             'id' => $program->id,
         ]);
 
-        $this->assertDatabaseMissing('assistance_program_obstacle_category', [
+        $this->assertDatabaseHas('assistance_program_obstacle_category', [
             'assistance_program_id' => $program->id,
+            'obstacle_category_id' => $category->id,
         ]);
+    }
+
+    public function test_soft_deleted_assistance_program_is_hidden_from_index(): void
+    {
+        $officer = $this->officer();
+        $program = AssistanceProgram::factory()->create([
+            'name' => 'Program Terhapus',
+            'created_by' => $officer->id,
+        ]);
+        $program->delete();
+
+        $this->actingAs($officer)
+            ->get(route('petugas.program-bantuan.index'))
+            ->assertOk()
+            ->assertDontSee('Program Terhapus');
     }
 
     public function test_village_head_can_view_assistance_programs_index(): void

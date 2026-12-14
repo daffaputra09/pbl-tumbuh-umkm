@@ -228,12 +228,12 @@
                 </div>
                 <div>
                     <h3 class="text-base font-bold text-ink">Hapus Program Bantuan</h3>
-                    <p class="text-xs text-slate-500">Tindakan ini tidak dapat dibatalkan.</p>
+                    <p class="text-xs text-slate-500">Program akan hilang dari daftar aktif.</p>
                 </div>
             </div>
 
             <p class="text-sm text-slate-600">
-                Apakah Anda yakin ingin menghapus program <span id="deleteProgramName" class="font-semibold text-ink"></span>? Hubungan dengan kategori kendala juga akan dilepas.
+                Apakah Anda yakin ingin menghapus program <span id="deleteProgramName" class="font-semibold text-ink"></span>? Program akan hilang dari daftar, namun riwayat rekomendasi dan pembinaan tetap menyimpan program ini.
             </p>
 
             <form id="deleteForm" method="POST" action="" class="flex items-center justify-end gap-2.5 pt-2">

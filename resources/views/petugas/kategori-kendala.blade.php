@@ -184,7 +184,7 @@
                                             <form
                                                 method="POST"
                                                 action="{{ route('petugas.kategori-kendala.destroy', $category) }}"
-                                                onsubmit="return confirm('Apakah Anda yakin ingin menghapus kategori {{ $category->name }}? Tindakan ini tidak dapat dibatalkan.');"
+                                                onsubmit="return confirm('Apakah Anda yakin ingin menghapus kategori {{ $category->name }}? Data akan hilang dari daftar, namun riwayat skor tetap menyimpan kategori ini.');"
                                             >
                                                 @csrf
                                                 @method('DELETE')
