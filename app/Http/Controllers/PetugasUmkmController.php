@@ -154,7 +154,7 @@ class PetugasUmkmController extends Controller
 
         return redirect()
             ->route('petugas.umkm.verifikasi')
-            ->with('success', 'Data UMKM "'.$umkm->business_name.'" berhasil dihapus.');
+            ->with('success', 'Data UMKM berhasil dihapus.');
     }
 
     private function notifyOwner(Business $business): void
