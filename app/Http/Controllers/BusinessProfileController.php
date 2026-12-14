@@ -7,6 +7,7 @@ use App\Models\BusinessType;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class BusinessProfileController extends Controller
@@ -98,7 +99,7 @@ class BusinessProfileController extends Controller
     private function rules(): array
     {
         return [
-            'business_type_id' => ['required', 'integer', 'exists:business_types,id'],
+            'business_type_id' => ['required', 'integer', Rule::exists('business_types', 'id')->whereNull('deleted_at')],
             'business_name' => ['required', 'string', 'max:255'],
             'owner_name' => ['required', 'string', 'max:255'],
             'phone' => ['required', 'string', 'max:20'],

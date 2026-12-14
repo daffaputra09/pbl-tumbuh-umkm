@@ -545,11 +545,11 @@ export default function BusinessTypeManager() {
                                 <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-800">
                                     <div className="flex items-center gap-1.5 font-semibold text-amber-900">
                                         <HugeiconsIcon icon={Alert02Icon} size={15} className="shrink-0" aria-hidden="true" />
-                                        Perhatian
+                                        Informasi Riwayat
                                     </div>
                                     <p className="mt-1">
-                                        Jenis usaha ini masih digunakan oleh {typeToDelete.businesses_count} data UMKM.
-                                        Sesuai aturan aplikasi, data tidak dapat dihapus sebelum relasinya dilepaskan.
+                                        Jenis usaha ini digunakan oleh {typeToDelete.businesses_count} data UMKM.
+                                        Setelah dihapus, jenis usaha tidak muncul pada pilihan data baru, sementara data UMKM lama tetap menampilkan nama jenis usaha ini.
                                     </p>
                                 </div>
                             )}

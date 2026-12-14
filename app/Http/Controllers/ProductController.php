@@ -63,6 +63,18 @@ class ProductController extends Controller
         return response()->json($product);
     }
 
+    public function destroy(Request $request, Product $product): JsonResponse
+    {
+        $business = $this->ownBusiness($request);
+        Gate::authorize('delete', [$product, $business]);
+
+        $product->delete();
+
+        return response()->json([
+            'message' => 'Produk berhasil dihapus.',
+        ]);
+    }
+
     // ---------- Helper ----------
 
     private function ownBusiness(Request $request): Business

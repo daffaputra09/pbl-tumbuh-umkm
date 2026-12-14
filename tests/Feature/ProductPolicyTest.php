@@ -18,6 +18,7 @@ class ProductPolicyTest extends TestCase
 
         $this->assertTrue($owner->can('viewAny', [Product::class, $business]));
         $this->assertTrue($owner->can('create', [Product::class, $business]));
+        $this->assertTrue($owner->can('delete', $product));
 
         $this->actingAs($owner)
             ->putJson(route('umkm.produk.update', $product), $this->payload('Keripik Asin'))
@@ -35,10 +36,19 @@ class ProductPolicyTest extends TestCase
         ]);
 
         $this->assertFalse($other->can('update', $product));
+        $this->assertFalse($other->can('delete', $product));
 
         $this->actingAs($other)
             ->putJson(route('umkm.produk.update', $product), $this->payload('Diubah'))
             ->assertForbidden();
+
+        $this->actingAs($other)
+            ->deleteJson(route('umkm.produk.destroy', $product))
+            ->assertForbidden();
+
+        $this->assertNotSoftDeleted('products', [
+            'id' => $product->id,
+        ]);
 
         $this->assertDatabaseHas('products', [
             'id' => $product->id,
@@ -54,6 +64,7 @@ class ProductPolicyTest extends TestCase
         $this->assertFalse($officer->can('viewAny', [Product::class, $business]));
         $this->assertFalse($officer->can('create', [Product::class, $business]));
         $this->assertFalse($officer->can('update', [$product, $business]));
+        $this->assertFalse($officer->can('delete', [$product, $business]));
 
         $this->actingAs($officer)
             ->putJson(route('umkm.produk.update', $product), $this->payload('Keripik Desa'))
@@ -82,6 +93,7 @@ class ProductPolicyTest extends TestCase
         $this->assertFalse($officer->can('viewAny', [Product::class, $business]));
         $this->assertFalse($officer->can('create', [Product::class, $business]));
         $this->assertFalse($officer->can('update', [$product, $business]));
+        $this->assertFalse($officer->can('delete', [$product, $business]));
 
         $this->actingAs($officer)
             ->putJson(route('umkm.produk.update', $product), $this->payload('Dodol Manis'))
@@ -117,6 +129,7 @@ class ProductPolicyTest extends TestCase
         $this->assertFalse($head->can('viewAny', [Product::class, $business]));
         $this->assertFalse($head->can('create', [Product::class, $business]));
         $this->assertFalse($head->can('update', [$product, $business]));
+        $this->assertFalse($head->can('delete', [$product, $business]));
     }
 
     /**

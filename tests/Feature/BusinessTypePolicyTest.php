@@ -88,25 +88,63 @@ class BusinessTypePolicyTest extends TestCase
             ->assertOk()
             ->assertJsonPath('message', 'Jenis usaha berhasil dihapus.');
 
-        $this->assertDatabaseMissing('business_types', [
+        $this->assertSoftDeleted('business_types', [
             'id' => $type->id,
         ]);
+
+        $this->actingAs($officer)
+            ->getJson(route('api.business-types.index'))
+            ->assertOk()
+            ->assertJsonMissing(['id' => $type->id]);
     }
 
-    public function test_officer_cannot_delete_business_type_used_by_business(): void
+    public function test_officer_soft_deletes_business_type_used_by_business_and_preserves_history(): void
     {
         $officer = User::factory()->create(['role' => User::ROLE_OFFICER]);
-        $type = BusinessType::factory()->create();
-        Business::factory()->create(['business_type_id' => $type->id]);
+        $owner = User::factory()->create(['role' => User::ROLE_BUSINESS_OWNER]);
+        $type = BusinessType::factory()->create(['name' => 'Kuliner Khas']);
+        $business = Business::factory()->create(['business_type_id' => $type->id]);
 
         $this->actingAs($officer)
             ->deleteJson(route('api.business-types.destroy', $type))
-            ->assertStatus(422)
-            ->assertJsonPath('message', 'Jenis usaha tidak dapat dihapus karena masih digunakan oleh data UMKM.');
+            ->assertOk()
+            ->assertJsonPath('message', 'Jenis usaha berhasil dihapus.');
 
-        $this->assertDatabaseHas('business_types', [
+        $this->assertSoftDeleted('business_types', [
             'id' => $type->id,
         ]);
+
+        $this->assertSame('Kuliner Khas', $business->fresh()->businessType?->name);
+
+        $this->actingAs($officer)
+            ->getJson(route('api.business-types.index'))
+            ->assertOk()
+            ->assertJsonMissing(['id' => $type->id]);
+
+        $this->actingAs($owner)
+            ->get(route('umkm.profil'))
+            ->assertOk()
+            ->assertViewHas('businessTypes', fn ($options): bool => ! $options->contains('id', $type->id));
+
+        $this->actingAs($officer)
+            ->get(route('petugas.umkm.pendataan-umkm'))
+            ->assertOk()
+            ->assertViewHas('businessTypes', fn ($options): bool => ! $options->contains('id', $type->id));
+    }
+
+    public function test_officer_can_recreate_business_type_with_same_name_after_soft_delete(): void
+    {
+        $officer = User::factory()->create(['role' => User::ROLE_OFFICER]);
+        $type = BusinessType::factory()->create(['name' => 'Kerajinan Bambu', 'slug' => 'kerajinan-bambu']);
+
+        $this->actingAs($officer)
+            ->deleteJson(route('api.business-types.destroy', $type))
+            ->assertOk();
+
+        $this->actingAs($officer)
+            ->postJson(route('api.business-types.store'), ['name' => 'Kerajinan Bambu'])
+            ->assertCreated()
+            ->assertJsonPath('name', 'Kerajinan Bambu');
     }
 
     public function test_owner_and_village_head_cannot_manage_business_types(): void

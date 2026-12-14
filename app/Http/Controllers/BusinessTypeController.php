@@ -22,7 +22,7 @@ class BusinessTypeController extends Controller
         Gate::authorize('create', BusinessType::class);
 
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255', Rule::unique('business_types', 'name')],
+            'name' => ['required', 'string', 'max:255', Rule::unique('business_types', 'name')->whereNull('deleted_at')],
         ]);
 
         $businessType = BusinessType::create([
@@ -41,7 +41,7 @@ class BusinessTypeController extends Controller
         Gate::authorize('update', $businessType);
 
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255', Rule::unique('business_types', 'name')->ignore($businessType->id)],
+            'name' => ['required', 'string', 'max:255', Rule::unique('business_types', 'name')->ignore($businessType->id)->whereNull('deleted_at')],
         ]);
 
         $businessType->update([
@@ -70,12 +70,6 @@ class BusinessTypeController extends Controller
     public function destroy(BusinessType $businessType)
     {
         Gate::authorize('delete', $businessType);
-
-        if ($businessType->businesses()->exists()) {
-            return response()->json([
-                'message' => 'Jenis usaha tidak dapat dihapus karena masih digunakan oleh data UMKM.',
-            ], 422);
-        }
 
         $businessType->delete();
 

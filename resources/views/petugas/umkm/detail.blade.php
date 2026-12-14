@@ -93,7 +93,7 @@
                     </div>
                 </div>
 
-                <div>
+                <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
                     @if($isVerified)
                         <span class="pumkm-badge pumkm-badge--verified" style="font-size: 0.85rem; padding: 0.4rem 1rem;">
                             <span class="pumkm-badge-dot"></span>
@@ -110,6 +110,22 @@
                             Menunggu Verifikasi
                         </span>
                     @endif
+
+                    @can('delete', $umkm)
+                        <button
+                            type="button"
+                            class="pumkm-btn pumkm-btn--reject"
+                            style="padding: 0.45rem 0.9rem; font-size: 0.8125rem;"
+                            onclick="openDeleteBusinessDialog()"
+                        >
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M3 6h18"/>
+                                <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                                <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                            </svg>
+                            Hapus UMKM
+                        </button>
+                    @endcan
                 </div>
             </div>
 
@@ -467,7 +483,79 @@
             </div>
         </main>
 
+    @can('delete', $umkm)
+        <div
+            id="delete-business-dialog"
+            class="pumkm-dialog-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-business-dialog-title"
+            aria-hidden="true"
+            onclick="if (event.target === this) { closeDeleteBusinessDialog(); }"
+        >
+            <div class="pumkm-dialog">
+                <div class="pumkm-dialog-header">
+                    <h2 id="delete-business-dialog-title" class="pumkm-dialog-title">Hapus Data UMKM</h2>
+                    <button
+                        type="button"
+                        class="pumkm-btn pumkm-btn--detail"
+                        onclick="closeDeleteBusinessDialog()"
+                        aria-label="Tutup konfirmasi hapus"
+                    >
+                        Tutup
+                    </button>
+                </div>
+                <div class="pumkm-dialog-body">
+                    <p style="margin: 0;">
+                        Apakah Anda yakin ingin menghapus data UMKM <strong>{{ $umkm['business_name'] ?? $umkm['nama_usaha'] }}</strong>?
+                        Produk terkait milik usaha ini juga akan dihapus dari daftar aktif, sedangkan riwayat asesmen dan pembinaan tetap dipertahankan.
+                    </p>
+                </div>
+                <form method="POST" action="{{ route('petugas.umkm.destroy', $umkm['id']) }}" class="pumkm-dialog-footer">
+                    @csrf
+                    @method('DELETE')
+                    <button
+                        type="button"
+                        class="pumkm-btn pumkm-btn--detail pumkm-btn-lg"
+                        onclick="closeDeleteBusinessDialog()"
+                    >
+                        Batal
+                    </button>
+                    <button
+                        type="submit"
+                        class="pumkm-btn-reject-lg"
+                        style="padding: 0.55rem 1.25rem; cursor: pointer;"
+                    >
+                        Hapus UMKM
+                    </button>
+                </form>
+            </div>
+        </div>
+    @endcan
+
     <script>
+        function openDeleteBusinessDialog() {
+            var dialog = document.getElementById('delete-business-dialog');
+            if (dialog) {
+                dialog.classList.add('pumkm-dialog-open');
+                dialog.setAttribute('aria-hidden', 'false');
+            }
+        }
+
+        function closeDeleteBusinessDialog() {
+            var dialog = document.getElementById('delete-business-dialog');
+            if (dialog) {
+                dialog.classList.remove('pumkm-dialog-open');
+                dialog.setAttribute('aria-hidden', 'true');
+            }
+        }
+
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                closeDeleteBusinessDialog();
+            }
+        });
+
         function sesuaikanCatatan(status) {
             var label = document.getElementById('label_catatan');
             var hint = document.getElementById('note_hint');

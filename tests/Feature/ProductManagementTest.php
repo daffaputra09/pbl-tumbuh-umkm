@@ -7,6 +7,8 @@ use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ProductManagementTest extends TestCase
@@ -172,5 +174,72 @@ class ProductManagementTest extends TestCase
 
         $response->assertForbidden();
         $this->assertDatabaseCount('products', 0);
+    }
+
+    public function test_owner_soft_deletes_their_own_product_without_deleting_photo_file(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('products/keripik.jpg', 'image-bytes');
+        Http::preventStrayRequests();
+
+        $owner = User::factory()->create([
+            'role' => User::ROLE_BUSINESS_OWNER,
+        ]);
+        $business = Business::factory()->verified()->create([
+            'user_id' => $owner->id,
+            'created_by' => $owner->id,
+        ]);
+        $product = Product::query()->create([
+            'business_id' => $business->id,
+            'name' => 'Keripik Tempe',
+            'category' => 'Makanan',
+            'photo_path' => 'products/keripik.jpg',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($owner)
+            ->deleteJson(route('umkm.produk.destroy', $product))
+            ->assertOk()
+            ->assertJsonPath('message', 'Produk berhasil dihapus.');
+
+        $this->assertSoftDeleted('products', [
+            'id' => $product->id,
+        ]);
+
+        Storage::disk('public')->assertExists('products/keripik.jpg');
+        Http::assertNothingSent();
+
+        $this->actingAs($owner)
+            ->getJson(route('umkm.produk.index'))
+            ->assertOk()
+            ->assertJsonCount(0);
+    }
+
+    public function test_officer_cannot_delete_a_product(): void
+    {
+        $officer = User::factory()->create([
+            'role' => User::ROLE_OFFICER,
+        ]);
+        $owner = User::factory()->create([
+            'role' => User::ROLE_BUSINESS_OWNER,
+        ]);
+        $business = Business::factory()->verified()->create([
+            'user_id' => $owner->id,
+            'created_by' => $owner->id,
+        ]);
+        $product = Product::query()->create([
+            'business_id' => $business->id,
+            'name' => 'Keripik Tempe',
+            'category' => 'Makanan',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($officer)
+            ->deleteJson(route('umkm.produk.destroy', $product))
+            ->assertForbidden();
+
+        $this->assertNotSoftDeleted('products', [
+            'id' => $product->id,
+        ]);
     }
 }

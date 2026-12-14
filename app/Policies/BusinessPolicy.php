@@ -47,6 +47,11 @@ class BusinessPolicy
         return $user->hasRole(User::ROLE_OFFICER);
     }
 
+    public function delete(User $user, Business $business): bool
+    {
+        return $user->hasRole(User::ROLE_OFFICER);
+    }
+
     private function owns(User $user, Business $business): bool
     {
         return $user->hasRole(User::ROLE_BUSINESS_OWNER)
