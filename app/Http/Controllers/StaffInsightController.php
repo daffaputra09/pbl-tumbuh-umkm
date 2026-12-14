@@ -36,7 +36,7 @@ class StaffInsightController extends Controller
                 $selectedCategoryId !== null,
                 fn ($query) => $query->where('primary_obstacle_category_id', $selectedCategoryId),
             )
-            ->with(['primaryObstacleCategory', 'categoryScores'])
+            ->with(['primaryObstacleCategory' => fn ($q) => $q->withTrashed(), 'categoryScores'])
             ->get();
 
         $businesses = Business::query()
@@ -99,8 +99,8 @@ class StaffInsightController extends Controller
             ->where('is_active', true)
             ->with([
                 'business',
-                'assistanceProgram',
-                'obstacleCategory',
+                'assistanceProgram' => fn ($q) => $q->withTrashed(),
+                'obstacleCategory' => fn ($q) => $q->withTrashed(),
             ]);
 
         if ($search !== '') {

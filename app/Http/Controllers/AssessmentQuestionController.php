@@ -232,13 +232,7 @@ class AssessmentQuestionController extends Controller
 
     public function destroy(AssessmentQuestion $assessmentQuestion): RedirectResponse
     {
-        if ($assessmentQuestion->answers()->exists()) {
-            return redirect()
-                ->route('petugas.bank-soal.index')
-                ->with('error', 'Pertanyaan tidak dapat dihapus karena sudah memiliki riwayat pengisian asesmen oleh pelaku UMKM. Anda dapat menonaktifkan status pertanyaan agar tidak tampil pada kuesioner baru.');
-        }
-
-        DB::transaction(function () use ($assessmentQuestion) {
+        DB::transaction(function () use ($assessmentQuestion): void {
             $assessmentQuestion->options()->delete();
             $assessmentQuestion->delete();
         });
@@ -302,10 +296,6 @@ class AssessmentQuestionController extends Controller
 
     public function destroyOption(QuestionOption $questionOption): RedirectResponse
     {
-        if ($questionOption->answers()->exists()) {
-            return back()->with('error', 'Opsi tidak dapat dihapus karena sudah memiliki riwayat jawaban asesmen oleh UMKM.');
-        }
-
         $question = $questionOption->assessmentQuestion;
         if ($question && $question->type === 'likert' && $question->options()->count() <= 2) {
             return back()->with('error', 'Pertanyaan tipe Likert membutuhkan minimal 2 opsi jawaban.');

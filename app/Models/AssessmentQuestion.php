@@ -7,11 +7,12 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class AssessmentQuestion extends Model
 {
     /** @use HasFactory<AssessmentQuestionFactory> */
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $table = 'assessment_questions';
 

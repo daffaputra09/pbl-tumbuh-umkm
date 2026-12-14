@@ -254,7 +254,6 @@ class AssistanceProgramController extends Controller
         Gate::authorize('delete', $assistanceProgram);
 
         DB::transaction(function () use ($assistanceProgram): void {
-            $assistanceProgram->obstacleCategories()->detach();
             $assistanceProgram->delete();
         });
 
