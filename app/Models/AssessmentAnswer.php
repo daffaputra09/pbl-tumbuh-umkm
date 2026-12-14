@@ -32,11 +32,11 @@ class AssessmentAnswer extends Model
 
     public function question(): BelongsTo
     {
-        return $this->belongsTo(AssessmentQuestion::class, 'assessment_question_id');
+        return $this->belongsTo(AssessmentQuestion::class, 'assessment_question_id')->withTrashed();
     }
 
     public function option(): BelongsTo
     {
-        return $this->belongsTo(QuestionOption::class, 'question_option_id');
+        return $this->belongsTo(QuestionOption::class, 'question_option_id')->withTrashed();
     }
 }
