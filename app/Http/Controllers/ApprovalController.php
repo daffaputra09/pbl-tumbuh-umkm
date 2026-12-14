@@ -15,8 +15,8 @@ class ApprovalController extends Controller
             ->get()
             ->map(function ($followUp) {
                 // Get recommended program either from direct assistanceProgram or via programRecommendation
-                $programName = $followUp->assistanceProgram->name
-                               ?? $followUp->programRecommendation->assistanceProgram->name
+                $programName = $followUp->assistanceProgram?->name
+                               ?? $followUp->programRecommendation?->assistanceProgram?->name
                                ?? 'N/A';
 
                 return [

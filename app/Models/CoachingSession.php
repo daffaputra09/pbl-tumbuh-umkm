@@ -29,12 +29,12 @@ class CoachingSession extends Model
 
     public function business()
     {
-        return $this->belongsTo(Business::class);
+        return $this->belongsTo(Business::class)->withTrashed();
     }
 
     public function assistanceProgram()
     {
-        return $this->belongsTo(AssistanceProgram::class);
+        return $this->belongsTo(AssistanceProgram::class)->withTrashed();
     }
 
     public function recordedBy()

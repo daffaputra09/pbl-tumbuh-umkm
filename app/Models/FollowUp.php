@@ -27,12 +27,12 @@ class FollowUp extends Model
 
     public function business()
     {
-        return $this->belongsTo(Business::class);
+        return $this->belongsTo(Business::class)->withTrashed();
     }
 
     public function assistanceProgram()
     {
-        return $this->belongsTo(AssistanceProgram::class, 'assistance_program_id');
+        return $this->belongsTo(AssistanceProgram::class, 'assistance_program_id')->withTrashed();
     }
 
     public function programRecommendation()

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\FollowUp;
 use App\Models\ProgramRecommendation;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class FollowUpController extends Controller
 {
@@ -31,6 +32,8 @@ class FollowUpController extends Controller
             ->where('is_active', true)
             ->whereNotNull('applied_at')
             ->whereNotIn('id', $handledRecIds)
+            ->whereHas('business')
+            ->whereHas('assistanceProgram')
             ->get();
 
         $recQueue = $pendingRecommendations->map(function ($rec) {
@@ -92,9 +95,9 @@ class FollowUpController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'business_id' => 'required|exists:businesses,id',
+            'business_id' => ['required', Rule::exists('businesses', 'id')->whereNull('deleted_at')],
             'program_recommendation_id' => 'nullable|exists:program_recommendations,id',
-            'assistance_program_id' => 'nullable|exists:assistance_programs,id',
+            'assistance_program_id' => ['nullable', Rule::exists('assistance_programs', 'id')->whereNull('deleted_at')],
             'planned_activity' => 'required|string|max:255',
             'planned_on' => 'required|date',
             'submission_note' => 'required|string',
