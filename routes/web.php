@@ -47,6 +47,7 @@ Route::middleware(['auth', 'active', 'role:'.User::ROLE_BUSINESS_OWNER, 'busines
         Route::post('/umkm/produk', [ProductController::class, 'store'])->name('umkm.produk.store');
         Route::put('/umkm/produk/{product}', [ProductController::class, 'update'])->name('umkm.produk.update');
         Route::patch('/umkm/produk/{product}/toggle', [ProductController::class, 'toggle'])->name('umkm.produk.toggle');
+        Route::delete('/umkm/produk/{product}', [ProductController::class, 'destroy'])->name('umkm.produk.destroy');
     });
 });
 
@@ -94,6 +95,7 @@ Route::middleware(['auth', 'active', 'role:'.User::ROLE_OFFICER])->group(functio
     Route::post('/petugas/umkm/pendataan-umkm', [BusinessProfileController::class, 'officerSave'])->name('petugas.umkm.pendataan-umkm.save');
 
     Route::post('/petugas/umkm/{id}/verifikasi', [PetugasUmkmController::class, 'prosesVerifikasi'])->whereNumber('id')->name('petugas.umkm.proses-verifikasi');
+    Route::delete('/petugas/umkm/{id}', [PetugasUmkmController::class, 'destroy'])->whereNumber('id')->name('petugas.umkm.destroy');
 
     Route::view('/petugas/jenis-usaha', 'petugas.umkm.jenis-usaha')->name('petugas.jenis-usaha');
     Route::get('/petugas/kategori-kendala', [ObstacleCategoryController::class, 'index'])->name('petugas.kategori-kendala.index');

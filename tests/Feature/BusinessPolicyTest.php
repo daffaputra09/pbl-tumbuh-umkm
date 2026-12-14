@@ -21,6 +21,7 @@ class BusinessPolicyTest extends TestCase
         $this->assertTrue($officer->can('create', Business::class));
         $this->assertTrue($officer->can('update', $business));
         $this->assertTrue($officer->can('verify', $business));
+        $this->assertTrue($officer->can('delete', $business));
         $this->assertFalse($officer->can('createOwn', Business::class));
     }
 
@@ -41,6 +42,8 @@ class BusinessPolicyTest extends TestCase
         $this->assertFalse($owner->can('viewAny', Business::class));
         $this->assertFalse($owner->can('create', Business::class));
         $this->assertFalse($owner->can('verify', $own));
+        $this->assertFalse($owner->can('delete', $own));
+        $this->assertFalse($owner->can('delete', $other));
     }
 
     public function test_village_head_cannot_change_operational_business_data(): void
@@ -54,5 +57,6 @@ class BusinessPolicyTest extends TestCase
         $this->assertFalse($head->can('createOwn', Business::class));
         $this->assertFalse($head->can('update', $business));
         $this->assertFalse($head->can('verify', $business));
+        $this->assertFalse($head->can('delete', $business));
     }
 }

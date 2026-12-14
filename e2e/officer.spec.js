@@ -251,7 +251,7 @@ test('TC_TYPE_009 dialog konfirmasi hapus berfungsi dan jenis usaha dapat dihapu
     await expect(page.getByText(name)).toHaveCount(0);
 });
 
-test('TC_TYPE_010 jenis usaha yang berelasi dengan UMKM tidak dapat dihapus dan ditangani dengan benar', async ({ page }) => {
+test('TC_TYPE_010 jenis usaha yang berelasi dengan UMKM dapat dihapus dari daftar dan riwayat tetap terjaga', async ({ page }) => {
     await login(page, accounts.officer);
     await page.goto('/petugas/jenis-usaha');
 
@@ -264,20 +264,15 @@ test('TC_TYPE_010 jenis usaha yang berelasi dengan UMKM tidak dapat dihapus dan 
 
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByText('Perhatian')).toBeVisible();
+    await expect(dialog.getByText('Informasi Riwayat')).toBeVisible();
 
     // Klik tombol Hapus dalam dialog konfirmasi
     await dialog.getByRole('button', { name: 'Hapus', exact: true }).click();
 
-    // Menampilkan pesan error penolakan dan data tidak terhapus
-    await expect(dialog.getByRole('alert')).toContainText('masih digunakan oleh data UMKM');
-
-    // Tutup dialog
-    await dialog.getByRole('button', { name: 'Batal' }).click();
+    // Dialog tertutup, pesan sukses tampil, dan jenis usaha hilang dari daftar
     await expect(dialog).toHaveCount(0);
-
-    // Data Makanan & Minuman tetap ada
-    await expect(page.getByText('Makanan & Minuman')).toBeVisible();
+    await expect(page.getByText('Jenis usaha berhasil dihapus.')).toBeVisible();
+    await expect(page.locator('div.rounded-xl.border').filter({ hasText: 'Makanan & Minuman' })).toHaveCount(0);
 });
 
 test('TC_TYPE_011 status jenis usaha dapat diaktifkan kembali setelah dinonaktifkan', async ({ page }) => {

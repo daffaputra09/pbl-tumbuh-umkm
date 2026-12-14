@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Notifications\BusinessVerificationNotification;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 use Throwable;
@@ -138,6 +139,22 @@ class PetugasUmkmController extends Controller
 
         return redirect()->route('petugas.umkm.detail', $id)
             ->with('success', 'Status verifikasi UMKM "'.$umkm->business_name.'" berhasil diubah menjadi '.$label.'.');
+    }
+
+    public function destroy($id)
+    {
+        $umkm = Business::query()->where('id', $id)->firstOrFail();
+
+        Gate::authorize('delete', $umkm);
+
+        DB::transaction(function () use ($umkm): void {
+            $umkm->products()->delete();
+            $umkm->delete();
+        });
+
+        return redirect()
+            ->route('petugas.umkm.verifikasi')
+            ->with('success', 'Data UMKM "'.$umkm->business_name.'" berhasil dihapus.');
     }
 
     private function notifyOwner(Business $business): void

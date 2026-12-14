@@ -70,6 +70,10 @@ export default function ProductManager() {
     const [savedPhotoUrl, setSavedPhotoUrl] = useState(null);
     const [editingId, setEditingId] = useState(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+    const [productToDelete, setProductToDelete] = useState(null);
+    const [deleteError, setDeleteError] = useState('');
+    const [isDeleting, setIsDeleting] = useState(false);
     const fileInputRef = useRef(null);
 
     useEffect(() => {
@@ -228,6 +232,22 @@ export default function ProductManager() {
         }
     }
 
+    useEffect(() => {
+        if (!isDeleteModalOpen) {
+            return undefined;
+        }
+
+        function onKeyDown(event) {
+            if (event.key === 'Escape' && !isDeleting) {
+                closeDeleteModal();
+            }
+        }
+
+        window.addEventListener('keydown', onKeyDown);
+
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [isDeleteModalOpen, isDeleting]);
+
     async function handleToggle(product) {
         setErrorMessage('');
 
@@ -236,6 +256,44 @@ export default function ProductManager() {
             setProducts((prev) => prev.map((item) => (item.id === product.id ? updated : item)));
         } catch (error) {
             setErrorMessage(error.message);
+        }
+    }
+
+    function openDeleteModal(product) {
+        setProductToDelete(product);
+        setDeleteError('');
+        setIsDeleteModalOpen(true);
+    }
+
+    function closeDeleteModal() {
+        if (isDeleting) {
+            return;
+        }
+
+        setIsDeleteModalOpen(false);
+        setProductToDelete(null);
+        setDeleteError('');
+    }
+
+    async function handleDelete() {
+        if (!productToDelete) {
+            return;
+        }
+
+        setIsDeleting(true);
+        setDeleteError('');
+
+        try {
+            await apiFetch(itemUrl(productToDelete.id), {
+                method: 'DELETE',
+            });
+            setProducts((prev) => prev.filter((item) => item.id !== productToDelete.id));
+            setIsDeleteModalOpen(false);
+            setProductToDelete(null);
+        } catch (error) {
+            setDeleteError(error.message);
+        } finally {
+            setIsDeleting(false);
         }
     }
 
@@ -340,6 +398,16 @@ export default function ProductManager() {
                                     />
                                     <Button type="button" size="sm" variant="outline" onClick={() => handleToggle(product)}>
                                         {product.is_active ? 'Nonaktifkan' : 'Aktifkan'}
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        className="border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                                        onClick={() => openDeleteModal(product)}
+                                        aria-label={`Hapus produk ${product.name}`}
+                                    >
+                                        Hapus
                                     </Button>
                                 </div>
                             </div>
@@ -553,6 +621,72 @@ export default function ProductManager() {
                 </div>
             )}
 
+            {isDeleteModalOpen && productToDelete && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-sm sm:p-6"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="delete-product-modal-title"
+                    onMouseDown={(event) => {
+                        if (event.target === event.currentTarget && !isDeleting) {
+                            closeDeleteModal();
+                        }
+                    }}
+                >
+                    <div className="my-auto flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+                        <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-5 py-4">
+                            <h2 id="delete-product-modal-title" className="text-lg font-bold text-ink">
+                                Hapus Produk
+                            </h2>
+                            <button
+                                type="button"
+                                onClick={closeDeleteModal}
+                                disabled={isDeleting}
+                                aria-label="Tutup konfirmasi hapus"
+                                className="grid size-8 shrink-0 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                <span aria-hidden="true" className="text-2xl leading-none">
+                                    &times;
+                                </span>
+                            </button>
+                        </div>
+
+                        <div className="flex flex-col gap-4 p-5">
+                            {deleteError && (
+                                <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
+                                    {deleteError}
+                                </div>
+                            )}
+
+                            <p className="text-sm leading-relaxed text-slate-600">
+                                Apakah Anda yakin ingin menghapus produk{' '}
+                                <strong className="font-bold text-ink">&ldquo;{productToDelete.name}&rdquo;</strong>?
+                                Produk yang dihapus tidak akan tampil lagi pada daftar produk.
+                            </p>
+                        </div>
+
+                        <div className="flex justify-end gap-3 border-t border-slate-200 bg-slate-50/70 px-5 py-4">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={closeDeleteModal}
+                                disabled={isDeleting}
+                            >
+                                Batal
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="destructive"
+                                onClick={handleDelete}
+                                disabled={isDeleting}
+                            >
+                                {isDeleting ? 'Menghapus...' : 'Hapus'}
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
         </div>
     );
 
@@ -560,6 +694,72 @@ export default function ProductManager() {
         <div className="relative">
             <PageBackground />
             {content}
+            {isDeleteModalOpen && productToDelete && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-sm sm:p-6"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="delete-product-modal-title"
+                    onMouseDown={(event) => {
+                        if (event.target === event.currentTarget && !isDeleting) {
+                            closeDeleteModal();
+                        }
+                    }}
+                >
+                    <div className="my-auto flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+                        <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-5 py-4">
+                            <h2 id="delete-product-modal-title" className="text-lg font-bold text-ink">
+                                Hapus Produk
+                            </h2>
+                            <button
+                                type="button"
+                                onClick={closeDeleteModal}
+                                disabled={isDeleting}
+                                aria-label="Tutup konfirmasi hapus"
+                                className="grid size-8 shrink-0 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                <span aria-hidden="true" className="text-2xl leading-none">
+                                    &times;
+                                </span>
+                            </button>
+                        </div>
+
+                        <div className="flex flex-col gap-4 p-5">
+                            {deleteError && (
+                                <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
+                                    {deleteError}
+                                </div>
+                            )}
+
+                            <p className="text-sm leading-relaxed text-slate-600">
+                                Apakah Anda yakin ingin menghapus produk{' '}
+                                <strong className="font-bold text-ink">&ldquo;{productToDelete.name}&rdquo;</strong>?
+                                Produk yang dihapus tidak akan tampil lagi pada daftar produk.
+                            </p>
+                        </div>
+
+                        <div className="flex justify-end gap-3 border-t border-slate-200 bg-slate-50/70 px-5 py-4">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={closeDeleteModal}
+                                disabled={isDeleting}
+                            >
+                                Batal
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="destructive"
+                                onClick={handleDelete}
+                                disabled={isDeleting}
+                            >
+                                {isDeleting ? 'Menghapus...' : 'Hapus'}
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
         </div>
     );
 }

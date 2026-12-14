@@ -109,7 +109,7 @@ class Business extends Model
 
     public function businessType()
     {
-        return $this->belongsTo(BusinessType::class);
+        return $this->belongsTo(BusinessType::class)->withTrashed();
     }
 
     public function owner()
