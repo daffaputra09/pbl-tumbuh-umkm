@@ -2,7 +2,6 @@ import { motion } from 'motion/react';
 import {
     Calendar03Icon,
     CheckListIcon,
-    FileExportIcon,
     Leaf01Icon,
     MapsLocation01Icon,
     RefreshIcon,
@@ -80,10 +79,6 @@ export function WelcomeBanner({ role, now, pendingCount, attentionCount, isSampl
                         <Icon icon={isHead ? CheckListIcon : CheckListIcon} size={18} />
                         {isHead ? 'Cek persetujuan' : 'Cek antrean'}
                     </a>
-                    <Button variant="outline-light" onClick={() => window.print()}>
-                        <Icon icon={FileExportIcon} size={18} />
-                        Cetak ringkasan
-                    </Button>
                 </div>
             </div>
         </section>
