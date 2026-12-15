@@ -271,6 +271,7 @@ test('TC_TYPE_010 jenis usaha yang berelasi dengan UMKM dapat dihapus dari dafta
             owner_name: 'Pemilik Riwayat',
             phone: '081234000111',
             email: `riwayat.${Date.now()}@tumbuh.test`,
+            password: 'password123',
             address: 'Jl. Riwayat No. 1',
             hamlet: 'Krajan',
             established_year: 2018,
@@ -381,6 +382,7 @@ test('TC_BIZ_005 dan TC_VER_002 petugas mendata usaha lalu memverifikasi', async
     await page.getByPlaceholder('Nama lengkap pemilik usaha').fill('Bu Warung');
     await page.getByPlaceholder('08xxxxxxxxxx').fill('081234009988');
     await page.getByPlaceholder('nama@email.com').fill(`warung.${Date.now()}@tumbuh.test`);
+    await page.getByPlaceholder('Minimal 8 karakter').fill('password123');
     await page.getByPlaceholder('Alamat lengkap tempat usaha beroperasi').fill('Jl. Melati No. 2');
     await page.locator('#dusun-select').selectOption('Rejoso');
     await page.getByRole('button', { name: /Pilih tahun/ }).click();
@@ -389,7 +391,7 @@ test('TC_BIZ_005 dan TC_VER_002 petugas mendata usaha lalu memverifikasi', async
     await page.getByPlaceholder('Contoh: 3').fill('2');
     await page.getByRole('button', { name: 'Simpan Data UMKM' }).click();
 
-    await expect(page.getByText('Data usaha berhasil disimpan.')).toBeVisible();
+    await expect(page.getByText('Data usaha dan akun UMKM berhasil disimpan.')).toBeVisible();
 
     await page.goto('/petugas/umkm');
     await page.getByPlaceholder('Cari nama usaha, nama pemilik, atau kontak…').fill(businessName);
