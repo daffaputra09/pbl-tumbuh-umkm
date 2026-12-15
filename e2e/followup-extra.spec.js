@@ -4,7 +4,7 @@ import { api, createOwner, fx, sql, switchTo } from './support/helpers.js';
 
 const approval = (id) => `/pimpinan/persetujuan-tindak-lanjut/${id}`;
 const submission = (owner, extra = {}) => ({
-    business_id: owner.userId,
+    business_id: owner.businessId,
     planned_activity: 'Pendampingan foto produk',
     planned_on: '2026-12-01',
     submission_note: 'Pemilik sudah mendaftarkan minat.',
