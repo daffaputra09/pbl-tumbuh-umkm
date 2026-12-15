@@ -4,9 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Business;
 use App\Models\BusinessType;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -75,13 +78,31 @@ class BusinessProfileController extends Controller
     {
         Gate::authorize('create', Business::class);
 
-        $validated = $request->validate($this->rules(), $this->messages());
+        $validated = $request->validate([
+            ...$this->rules(),
+            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')],
+            'password' => ['required', 'string', 'min:8'],
+        ], $this->messages());
 
-        $business = Business::create([
-            ...$validated,
-            'user_id' => null,
-            'created_by' => $request->user()->id,
-        ]);
+        $password = $validated['password'];
+        unset($validated['password']);
+
+        $business = DB::transaction(function () use ($validated, $password, $request): Business {
+            $user = User::create([
+                'name' => $validated['owner_name'],
+                'email' => $validated['email'],
+                'password' => Hash::make($password),
+                'role' => User::ROLE_BUSINESS_OWNER,
+                'phone' => $validated['phone'],
+                'is_active' => true,
+            ]);
+
+            return Business::create([
+                ...$validated,
+                'user_id' => $user->id,
+                'created_by' => $request->user()->id,
+            ]);
+        });
 
         return response()->json($business, 201);
     }
@@ -123,6 +144,9 @@ class BusinessProfileController extends Controller
         return [
             'email.required' => 'Email wajib diisi.',
             'email.email' => 'Masukkan email yang valid.',
+            'email.unique' => 'Email sudah terdaftar.',
+            'password.required' => 'Password wajib diisi.',
+            'password.min' => 'Password minimal 8 karakter.',
         ];
     }
 

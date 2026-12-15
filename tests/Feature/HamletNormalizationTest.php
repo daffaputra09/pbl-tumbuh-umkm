@@ -227,6 +227,7 @@ class HamletNormalizationTest extends TestCase
             'owner_name' => 'Ibu Siti',
             'phone' => '081298765432',
             'email' => 'siti.umkm@example.com',
+            'password' => 'password123',
             'address' => 'Jl. Mawar No. 5',
             'hamlet' => 'Junwatu',
             'established_year' => 2021,

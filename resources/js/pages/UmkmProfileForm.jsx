@@ -9,7 +9,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { DEFAULT_DUSUN_LIST, DUSUN_LAINNYA } from '@/constants/dusun';
 import { apiFetch } from '@/lib/api';
 import { cn } from '@/lib/utils';
-import { Store04Icon } from '@hugeicons/core-free-icons';
+import { Store04Icon, ViewIcon, ViewOffSlashIcon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 
 const CURRENT_YEAR = new Date().getFullYear();
 
@@ -20,6 +21,7 @@ function buildInitialState(business, defaultEmail = '') {
         ownerName: business?.owner_name ?? '',
         phone: business?.phone ?? '',
         email: business?.email || defaultEmail || '',
+        password: '',
         address: business?.address ?? '',
         hamlet: business?.hamlet ?? '',
         rt: business?.rt ?? '',
@@ -51,6 +53,7 @@ export default function UmkmProfileForm({
     const [errors, setErrors] = useState({});
     const [submitStatus, setSubmitStatus] = useState('idle');
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
     const [serverError, setServerError] = useState('');
     const [yearPickerOpen, setYearPickerOpen] = useState(false);
     const [pickerDecade, setPickerDecade] = useState(
@@ -113,6 +116,14 @@ export default function UmkmProfileForm({
             nextErrors.email = 'Format email tidak valid.';
         }
 
+        if (isOfficerMode) {
+            if (!formData.password) {
+                nextErrors.password = 'Password wajib diisi.';
+            } else if (formData.password.length < 8) {
+                nextErrors.password = 'Password minimal 8 karakter.';
+            }
+        }
+
         if (!formData.address.trim()) {
             nextErrors.address = 'Alamat wajib diisi.';
         }
@@ -161,6 +172,7 @@ export default function UmkmProfileForm({
                     owner_name: formData.ownerName.trim(),
                     phone: formData.phone.trim(),
                     email: formData.email.trim(),
+                    ...(isOfficerMode ? { password: formData.password } : {}),
                     address: formData.address.trim(),
                     hamlet: formData.hamlet.trim(),
                     rt: formData.rt.trim() || null,
@@ -175,6 +187,7 @@ export default function UmkmProfileForm({
                 // Petugas mendata banyak UMKM berurutan, jadi form dikosongkan
                 // lagi supaya langsung bisa input yang berikutnya.
                 setFormData(buildInitialState(null));
+                setShowPassword(false);
                 setSubmitStatus('success');
             } else {
                 // Pelaku UMKM cuma isi sekali (atau update), lanjut ke dashboard.
@@ -201,14 +214,14 @@ export default function UmkmProfileForm({
                     </h1>
                     <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
                         {isOfficerMode
-                            ? 'Isi data usaha untuk UMKM yang belum punya akun sendiri. Pemiliknya bisa membuat akun belakangan untuk mengelola datanya sendiri.'
+                            ? 'Isi data usaha sekaligus buat akun untuk UMKM yang didata agar pemilik dapat masuk menggunakan email dan password tersebut.'
                             : 'Lengkapi data usaha di bawah ini. Data yang Anda isi akan dipakai petugas desa untuk memahami kebutuhan usaha Anda dan menentukan program pembinaan yang sesuai.'}
                     </p>
                 </header>
 
                 {submitStatus === 'success' && isOfficerMode && (
                     <div className="rounded-xl border border-success/30 bg-success/10 px-4 py-3 text-sm text-success">
-                        Data usaha berhasil disimpan. Silakan lanjutkan input UMKM berikutnya kalau masih ada.
+                        Data usaha dan akun UMKM berhasil disimpan. Silakan lanjutkan input UMKM berikutnya kalau masih ada.
                     </div>
                 )}
 
@@ -279,6 +292,33 @@ export default function UmkmProfileForm({
                                 aria-invalid={Boolean(errors.email)}
                             />
                         </Field>
+
+                        {isOfficerMode && (
+                            <Field id="officer-password-input" label="Password" required error={errors.password}>
+                                <div className="relative">
+                                    <Input
+                                        id="officer-password-input"
+                                        type={showPassword ? 'text' : 'password'}
+                                        autoComplete="new-password"
+                                        value={formData.password}
+                                        onChange={(event) => updateField('password', event.target.value)}
+                                        placeholder="Minimal 8 karakter"
+                                        className="pr-11"
+                                        aria-invalid={Boolean(errors.password)}
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowPassword((prev) => !prev)}
+                                        className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-md text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                                        aria-controls="officer-password-input"
+                                        aria-pressed={showPassword}
+                                        aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                                    >
+                                        <HugeiconsIcon icon={showPassword ? ViewOffSlashIcon : ViewIcon} size={18} />
+                                    </button>
+                                </div>
+                            </Field>
+                        )}
 
                         <Field label="Alamat" required error={errors.address} className="sm:col-span-2">
                             <Textarea
