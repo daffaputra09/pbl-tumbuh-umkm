@@ -22,13 +22,29 @@ class BusinessTypeSeeder extends Seeder
         ];
 
         foreach ($types as $type) {
-            BusinessType::updateOrCreate(
-                ['slug' => $type['slug']],
-                [
+            $existing = BusinessType::withTrashed()
+                ->where('slug', $type['slug'])
+                ->orderBy('id')
+                ->first();
+
+            if ($existing === null) {
+                BusinessType::create([
                     'name' => $type['name'],
+                    'slug' => $type['slug'],
                     'is_active' => true,
-                ]
-            );
+                ]);
+
+                continue;
+            }
+
+            if ($existing->trashed()) {
+                $existing->restore();
+            }
+
+            $existing->update([
+                'name' => $type['name'],
+                'is_active' => true,
+            ]);
         }
     }
 }

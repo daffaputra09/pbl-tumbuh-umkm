@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { accounts, login } from './auth.js';
+import { api, sql } from './support/helpers.js';
 
 test('TC_LIST_002 petugas mencari UMKM yang terdaftar', async ({ page }) => {
     await login(page, accounts.officer);
@@ -126,8 +127,8 @@ test('TC_TYPE_005 mengosongkan kolom pencarian menampilkan seluruh data kembali'
     await expect(page.getByText('Kerajinan Tangan')).toHaveCount(0);
 
     await searchInput.fill('');
-    await expect(page.getByText('Makanan & Minuman')).toBeVisible();
-    await expect(page.getByText('Kerajinan Tangan')).toBeVisible();
+    await expect(page.getByText('Makanan & Minuman').first()).toBeVisible();
+    await expect(page.getByText('Kerajinan Tangan').first()).toBeVisible();
 });
 
 test('TC_TYPE_006 validasi form tambah berjalan dan popup tetap terbuka jika input tidak valid', async ({ page }) => {
@@ -252,27 +253,45 @@ test('TC_TYPE_009 dialog konfirmasi hapus berfungsi dan jenis usaha dapat dihapu
 });
 
 test('TC_TYPE_010 jenis usaha yang berelasi dengan UMKM dapat dihapus dari daftar dan riwayat tetap terjaga', async ({ page }) => {
+    const name = `Jenis Riwayat ${Date.now()}`;
+    const businessName = `Usaha ${name}`;
+
     await login(page, accounts.officer);
     await page.goto('/petugas/jenis-usaha');
+    await page.getByRole('button', { name: 'Tambah Jenis Usaha' }).click();
+    await page.getByPlaceholder('Contoh: Perikanan').fill(name);
+    await page.getByRole('button', { name: 'Tambah', exact: true }).click();
+    await expect(page.getByText(name, { exact: true })).toBeVisible();
 
-    // "Makanan & Minuman" terhubung dengan data UMKM "Keripik Bu Sari"
-    const row = page.locator('div.rounded-xl.border').filter({ hasText: 'Makanan & Minuman' });
-    await expect(row).toBeVisible();
+    const [type] = sql(`select id from business_types where name = '${name}' and deleted_at is null`);
+    const saved = await api(page, 'POST', '/petugas/umkm/pendataan-umkm', {
+        data: {
+            business_type_id: type.id,
+            business_name: businessName,
+            owner_name: 'Pemilik Riwayat',
+            phone: '081234000111',
+            email: `riwayat.${Date.now()}@tumbuh.test`,
+            address: 'Jl. Riwayat No. 1',
+            hamlet: 'Krajan',
+            established_year: 2018,
+            employee_count: 1,
+        },
+    });
+    expect(saved.ok()).toBeTruthy();
 
-    // Buka dialog konfirmasi hapus
-    await row.getByRole('button', { name: 'Hapus' }).click();
+    await page.goto('/petugas/jenis-usaha');
+    const row = page.locator('div.rounded-xl.border').filter({ hasText: name });
+    await row.getByRole('button', { name: `Hapus ${name}` }).click();
 
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText('Informasi Riwayat')).toBeVisible();
-
-    // Klik tombol Hapus dalam dialog konfirmasi
     await dialog.getByRole('button', { name: 'Hapus', exact: true }).click();
 
-    // Dialog tertutup, pesan sukses tampil, dan jenis usaha hilang dari daftar
     await expect(dialog).toHaveCount(0);
     await expect(page.getByText('Jenis usaha berhasil dihapus.')).toBeVisible();
-    await expect(page.locator('div.rounded-xl.border').filter({ hasText: 'Makanan & Minuman' })).toHaveCount(0);
+    await expect(page.getByText(name, { exact: true })).toHaveCount(0);
+    expect(sql(`select id from businesses where business_name = '${businessName}'`)).toHaveLength(1);
 });
 
 test('TC_TYPE_011 status jenis usaha dapat diaktifkan kembali setelah dinonaktifkan', async ({ page }) => {
