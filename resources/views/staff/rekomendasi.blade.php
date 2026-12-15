@@ -32,7 +32,7 @@
         {{-- Panel Filter & Pencarian --}}
         <section aria-labelledby="filter-rekomendasi-heading" class="rounded-2xl border border-border bg-white p-5 shadow-xs">
             <h2 id="filter-rekomendasi-heading" class="text-sm font-semibold text-ink">Filter dan Pencarian Data</h2>
-            <form method="get" action="{{ request()->url() }}" class="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+            <form method="get" action="{{ url()->current() }}" class="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
                 <div>
                     <label for="q" class="block text-xs font-semibold uppercase tracking-wide text-slate-600">Cari Nama UMKM</label>
                     <input
@@ -83,7 +83,7 @@
                     </button>
                     @if ($search !== '' || $selectedCategoryId || $selectedMinat)
                         <a
-                            href="{{ request()->url() }}"
+                            href="{{ url()->current() }}"
                             class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition"
                             title="Reset filter"
                         >
@@ -185,7 +185,7 @@
                                         @if ($search !== '' || $selectedCategoryId || $selectedMinat)
                                             <div class="mt-4">
                                                 <a
-                                                    href="{{ request()->url() }}"
+                                                    href="{{ url()->current() }}"
                                                     class="inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
                                                 >
                                                     Reset Filter

@@ -169,7 +169,7 @@ class StaffInsightController extends Controller
             $perPage,
             $page,
             [
-                'path' => $request->url(),
+                'path' => url()->current(),
                 'pageName' => 'page',
             ]
         );
@@ -202,7 +202,7 @@ class StaffInsightController extends Controller
             $perPage,
             $umkmPage,
             [
-                'path' => $request->url(),
+                'path' => url()->current(),
                 'pageName' => 'umkm_page',
             ]
         );
@@ -215,7 +215,7 @@ class StaffInsightController extends Controller
             $perPage,
             $followUpPage,
             [
-                'path' => $request->url(),
+                'path' => url()->current(),
                 'pageName' => 'tindak_lanjut_page',
             ]
         );
@@ -228,7 +228,7 @@ class StaffInsightController extends Controller
             $perPage,
             $coachingPage,
             [
-                'path' => $request->url(),
+                'path' => url()->current(),
                 'pageName' => 'pembinaan_page',
             ]
         );

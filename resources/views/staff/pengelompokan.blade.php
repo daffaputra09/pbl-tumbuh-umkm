@@ -11,7 +11,7 @@
                     Usaha dikelompokkan dari kendala utama pada kuesioner yang sedang berlaku.
                 </p>
             </div>
-            <form method="get" action="{{ request()->url() }}" class="flex items-center gap-2">
+            <form method="get" action="{{ url()->current() }}" class="flex items-center gap-2">
                 <label for="kategori" class="sr-only">Kategori kendala</label>
                 <select id="kategori" name="kategori" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-ink sm:w-64">
                     <option value="">Semua kategori</option>

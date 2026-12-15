@@ -17,6 +17,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Render mengakhiri TLS lalu meneruskan permintaan sebagai HTTP.
+        // Header X-Forwarded-Proto harus dipercaya supaya URL yang dihasilkan tetap https.
+        $middleware->trustProxies(at: '*');
+
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
             'active' => EnsureUserIsActive::class,
