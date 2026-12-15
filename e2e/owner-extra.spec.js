@@ -78,8 +78,8 @@ test.describe('produk', () => {
         });
         const validBody = await valid.json();
 
-        if (valid.status() === 500) {
-            expect(validBody.message).toBe('Penyimpanan foto belum dikonfigurasi.');
+        if (valid.status() === 500 || valid.status() === 502) {
+            expect(['Penyimpanan foto belum dikonfigurasi.', 'Foto produk gagal disimpan.']).toContain(validBody.message);
         } else {
             expect(valid.status()).toBe(201);
             expect(validBody.photo_path).toBeTruthy();

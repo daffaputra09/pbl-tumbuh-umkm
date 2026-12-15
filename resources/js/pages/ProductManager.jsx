@@ -374,7 +374,7 @@ export default function ProductManager() {
                                         className="size-12 shrink-0 rounded-lg object-cover border border-slate-100"
                                     />
                                 ) : (
-                                    <div className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-muted text-[10px] text-muted-foreground border border-slate-100">
+                                    <div className="flex size-12 min-w-12 max-w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-100 bg-muted px-1 text-center text-[10px] leading-tight text-muted-foreground">
                                         Tanpa foto
                                     </div>
                                 )}
@@ -387,11 +387,11 @@ export default function ProductManager() {
                                 </div>
                             </div>
 
-                            <div className="flex items-center justify-between sm:justify-end gap-2 border-t border-slate-100 pt-2.5 sm:border-0 sm:pt-0 sm:shrink-0">
+                            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 sm:justify-end sm:border-0 sm:pt-0 sm:shrink-0">
                                 <Badge variant={product.is_active ? 'success' : 'outline'}>
                                     {product.is_active ? 'Aktif' : 'Nonaktif'}
                                 </Badge>
-                                <div className="flex items-center gap-2">
+                                <div className="flex flex-wrap items-center justify-end gap-2">
                                     <EditIconButton
                                         label={`Edit produk ${product.name}`}
                                         onClick={() => openEditModal(product)}
