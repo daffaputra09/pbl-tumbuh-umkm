@@ -79,13 +79,15 @@ test.describe('master data oleh petugas', () => {
         expect(response.status()).toBe(422);
     });
 
-    test('TC_CAT_007 kategori yang sudah terhubung tidak dapat dihapus', async ({ page }) => {
-        const [modal] = sql("select id from obstacle_categories where slug = 'modal'");
+    test('TC_CAT_007 kategori yang sudah terhubung dihapus secara lunak dan soalnya tetap ada', async ({ page }) => {
+        const category = await createCategory(page);
+        const questionId = await createLikert(page, category.id, `Soal kategori ${stamp()}`);
 
-        const response = await api(page, 'DELETE', `/petugas/kategori-kendala/${modal.id}`);
+        const response = await api(page, 'DELETE', `/petugas/kategori-kendala/${category.id}`);
 
-        expect(await response.text()).toContain('Kategori tidak dapat dihapus karena sudah terhubung');
-        expect(sql(`select id from obstacle_categories where id = ${modal.id}`)).toHaveLength(1);
+        expect(await response.text()).toContain('Kategori kendala berhasil dihapus.');
+        expect(sql(`select id from obstacle_categories where id = ${category.id} and deleted_at is null`)).toHaveLength(0);
+        expect(sql(`select id from assessment_questions where id = ${questionId}`)).toHaveLength(1);
     });
 
     test('TC_CAT_008 kategori tanpa soal dan program dapat dihapus', async ({ page }) => {
@@ -94,7 +96,7 @@ test.describe('master data oleh petugas', () => {
         const response = await api(page, 'DELETE', `/petugas/kategori-kendala/${category.id}`);
 
         expect(await response.text()).toContain('Kategori kendala berhasil dihapus.');
-        expect(sql(`select id from obstacle_categories where id = ${category.id}`)).toHaveLength(0);
+        expect(sql(`select id from obstacle_categories where id = ${category.id} and deleted_at is null`)).toHaveLength(0);
     });
 
     test('TC_Q_006 skor opsi di luar 0 sampai 100 ditolak', async ({ page }) => {
@@ -114,43 +116,51 @@ test.describe('master data oleh petugas', () => {
     test('TC_Q_008 soal baru tanpa jawaban dapat dihapus beserta opsinya', async ({ page }) => {
         const category = await createCategory(page);
         const questionId = await createLikert(page, category.id, `Soal hapus ${stamp()}`);
+
         expect(sql(`select id from question_options where assessment_question_id = ${questionId}`)).toHaveLength(5);
 
         const response = await api(page, 'DELETE', `/petugas/bank-soal/${questionId}`);
 
         expect(await response.text()).toContain('Pertanyaan dan seluruh opsi jawabannya berhasil dihapus.');
-        expect(sql(`select id from assessment_questions where id = ${questionId}`)).toHaveLength(0);
-        expect(sql(`select id from question_options where assessment_question_id = ${questionId}`)).toHaveLength(0);
+        expect(sql(`select id from assessment_questions where id = ${questionId} and deleted_at is null`)).toHaveLength(0);
+        expect(sql(`select id from question_options where assessment_question_id = ${questionId} and deleted_at is null`)).toHaveLength(0);
     });
 
-    test('TC_Q_007 soal yang sudah dijawab tidak dapat dihapus', async ({ page, browser }) => {
+    test('TC_Q_007 soal yang sudah dijawab dihapus secara lunak dan riwayat jawaban tetap ada', async ({ page, browser }) => {
+        const category = await createCategory(page);
+        const questionId = await createLikert(page, category.id, `Soal dijawab ${stamp()}`);
         const owner = createOwner('soaldijawab', 'Usaha Uji', { verified: true });
         const ownerContext = await browser.newContext();
         const ownerPage = await ownerContext.newPage();
+
         await login(ownerPage, owner.email);
-        const submit = await api(ownerPage, 'POST', '/umkm/kebutuhan', { data: { answers: owner.answersHigh } });
+
+        const submit = await api(ownerPage, 'POST', '/umkm/kebutuhan', {
+            data: { answers: owner.answersHigh }
+        });
+
         expect(submit.status()).toBe(201);
         await ownerContext.close();
 
-        const [answered] = sql('select assessment_question_id as id from assessment_answers limit 1');
-        const response = await api(page, 'DELETE', `/petugas/bank-soal/${answered.id}`);
+        const response = await api(page, 'DELETE', `/petugas/bank-soal/${questionId}`);
 
-        expect(await response.text()).toContain('Pertanyaan tidak dapat dihapus karena sudah memiliki riwayat pengisian');
-        expect(sql(`select id from assessment_questions where id = ${answered.id}`)).toHaveLength(1);
+        expect(await response.text()).toContain('Pertanyaan dan seluruh opsi jawabannya berhasil dihapus.');
+        expect(sql(`select id from assessment_questions where id = ${questionId} and deleted_at is null`)).toHaveLength(0);
+        expect(sql(`select id from assessment_answers where assessment_question_id = ${questionId}`)).toHaveLength(1);
     });
 
     test('TC_Q_009 soal Likert tidak boleh kurang dari dua opsi', async ({ page }) => {
         const category = await createCategory(page);
         const questionId = await createLikert(page, category.id, `Soal opsi ${stamp()}`);
-        const options = sql(`select id from question_options where assessment_question_id = ${questionId} order by id`);
+        const options = sql(`select id from question_options where assessment_question_id = ${questionId} and deleted_at is null order by id`);
 
         for (const option of options.slice(0, 3)) {
             await api(page, 'DELETE', `/petugas/bank-soal/options/${option.id}`);
         }
-        expect(sql(`select id from question_options where assessment_question_id = ${questionId}`)).toHaveLength(2);
+        expect(sql(`select id from question_options where assessment_question_id = ${questionId} and deleted_at is null`)).toHaveLength(2);
 
         await api(page, 'DELETE', `/petugas/bank-soal/options/${options[3].id}`);
-        expect(sql(`select id from question_options where assessment_question_id = ${questionId}`)).toHaveLength(2);
+        expect(sql(`select id from question_options where assessment_question_id = ${questionId} and deleted_at is null`)).toHaveLength(2);
     });
 
     test('TC_PROG_005 tanggal selesai sebelum tanggal mulai ditolak', async ({ page }) => {

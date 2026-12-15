@@ -68,7 +68,7 @@ class AssessmentQuestionSeeder extends Seeder
             foreach ($prompts as $index => $prompt) {
                 $sortOrder = $index + 1;
 
-                $question = AssessmentQuestion::updateOrCreate(
+                $question = AssessmentQuestion::withTrashed()->updateOrCreate(
                     [
                         'obstacle_category_id' => $category->id,
                         'prompt' => $prompt,
@@ -83,8 +83,12 @@ class AssessmentQuestionSeeder extends Seeder
                     ]
                 );
 
+                if ($question->trashed()) {
+                    $question->restore();
+                }
+
                 foreach ($likertOptions as $optionData) {
-                    QuestionOption::updateOrCreate(
+                    $option = QuestionOption::withTrashed()->updateOrCreate(
                         [
                             'assessment_question_id' => $question->id,
                             'sort_order' => $optionData['sort_order'],
@@ -95,6 +99,10 @@ class AssessmentQuestionSeeder extends Seeder
                             'score' => $optionData['score'],
                         ]
                     );
+
+                    if ($option->trashed()) {
+                        $option->restore();
+                    }
                 }
             }
         }

@@ -58,10 +58,22 @@ class ObstacleCategorySeeder extends Seeder
         ];
 
         foreach ($categories as $category) {
-            ObstacleCategory::updateOrCreate(
-                ['slug' => $category['slug']],
-                $category
-            );
+            $existing = ObstacleCategory::withTrashed()
+                ->where('slug', $category['slug'])
+                ->orderBy('id')
+                ->first();
+
+            if ($existing === null) {
+                ObstacleCategory::create($category);
+
+                continue;
+            }
+
+            if ($existing->trashed()) {
+                $existing->restore();
+            }
+
+            $existing->update($category);
         }
     }
 }
