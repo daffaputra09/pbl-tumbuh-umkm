@@ -13,13 +13,13 @@ import { Store04Icon } from '@hugeicons/core-free-icons';
 
 const CURRENT_YEAR = new Date().getFullYear();
 
-function buildInitialState(business) {
+function buildInitialState(business, defaultEmail = '') {
     return {
         businessTypeId: business?.business_type_id ? String(business.business_type_id) : '',
         businessName: business?.business_name ?? '',
         ownerName: business?.owner_name ?? '',
         phone: business?.phone ?? '',
-        email: business?.email ?? '',
+        email: business?.email || defaultEmail || '',
         address: business?.address ?? '',
         hamlet: business?.hamlet ?? '',
         rt: business?.rt ?? '',
@@ -45,8 +45,9 @@ export default function UmkmProfileForm({
     businessTypes = [],
     dusunList = DEFAULT_DUSUN_LIST,
     mode = 'self',
+    defaultEmail = '',
 }) {
-    const [formData, setFormData] = useState(() => buildInitialState(business));
+    const [formData, setFormData] = useState(() => buildInitialState(business, mode === 'self' ? defaultEmail : ''));
     const [errors, setErrors] = useState({});
     const [submitStatus, setSubmitStatus] = useState('idle');
     const [isSubmitting, setIsSubmitting] = useState(false);

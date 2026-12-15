@@ -22,6 +22,7 @@ class BusinessProfileController extends Controller
             'businessTypes' => $this->businessTypeOptions(),
             'dusunList' => Business::DUSUN_LIST,
             'mode' => 'self',
+            'defaultEmail' => $request->user()->email,
         ]);
     }
 
